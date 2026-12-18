@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="CrimeSummary.Tests/CrimeSummary.Tests.csproj" />
+  <Project Path="CrimeSummary.Web/CrimeSummary.Web.csproj" />
+</Solution>
