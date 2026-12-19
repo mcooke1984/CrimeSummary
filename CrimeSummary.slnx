@@ -1,4 +1,10 @@
 <Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/Solution Items/docs/">
+    <File Path="decisions.md" />
+  </Folder>
   <Project Path="CrimeSummary.Tests/CrimeSummary.Tests.csproj" />
   <Project Path="CrimeSummary.Web/CrimeSummary.Web.csproj" />
 </Solution>
