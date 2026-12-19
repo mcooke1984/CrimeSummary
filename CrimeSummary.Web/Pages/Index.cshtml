@@ -2,13 +2,15 @@
 @using System.Globalization
 @model IndexModel
 @{
-    ViewData["Title"] = "Crime summary";
+    ViewData["Title"] = "Search";
     var postcodeMode = Model.Mode != IndexModel.CoordinatesMode;
 }
 
+<link rel="stylesheet" href="~/css/crime-summary.css" asp-append-version="true" />
+
 <div class="cs-page">
-    <h1>Crime summary</h1>
-    <p class="cs-intro">Crimes recorded within one mile of a location, grouped by category.</p>
+    <h1>Crimes within one mile</h1>
+    <p class="cs-intro">Enter a postcode or coordinates and choose a month to see a summary of recorded crimes, grouped by category.</p>
 
     @if (Model.Errors.Count > 0)
     {
@@ -118,3 +120,7 @@
 
     <p class="cs-note">Data covers England, Wales and Northern Ireland. In Scotland only British Transport Police data is included, so crime levels there will look much lower than they really are.</p>
 </div>
+
+@section Scripts {
+    <script src="~/js/crime-summary.js" asp-append-version="true"></script>
+}
