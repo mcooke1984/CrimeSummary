@@ -158,4 +158,30 @@ public class CrimeSearchValidatorTests
 
         Assert.Equal(3, result.Errors.Count);
     }
+
+    [Theory]
+    [InlineData("BS1 4DJ")]
+    [InlineData("bs14dj")]
+    [InlineData("SW1A 1AA")]
+    [InlineData("M1 1AE")]
+    [InlineData("  TA9 3AA  ")]
+    public void Plausible_postcodes_pass(string postcode)
+    {
+        var validator = new CrimeSearchValidator();
+
+        Assert.True(validator.ValidatePostcode(postcode).IsValid);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(null)]
+    [InlineData("hello")]
+    [InlineData("12345")]
+    [InlineData("BS1")]
+    public void Implausible_postcodes_fail(string? postcode)
+    {
+        var validator = new CrimeSearchValidator();
+
+        Assert.False(validator.ValidatePostcode(postcode).IsValid);
+    }
 }

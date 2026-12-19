@@ -19,6 +19,10 @@ public sealed class CrimeSearchValidator
     private static readonly Regex MonthPattern =
         new(@"^[0-9]{4}-[0-9]{2}$", RegexOptions.CultureInvariant);
 
+    // A common UK postcode shape (e.g. BS1 4DJ, SW1A 1AA). postcodes.io does the real check.
+    private static readonly Regex PostcodePattern =
+        new(@"^[A-Z]{1,2}[0-9][A-Z0-9]?\s*[0-9][A-Z]{2}$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
     public ValidationOutcome Validate(double? latitude, double? longitude, string? month, DateOnly latestAvailableMonth)
     {
         var errors = new List<string>();
@@ -37,6 +41,18 @@ public sealed class CrimeSearchValidator
         CheckMonth(month, latestAvailableMonth, errors);
 
         return new ValidationOutcome(errors);
+    }
+
+    public ValidationOutcome ValidatePostcode(string? postcode)
+    {
+        if (string.IsNullOrWhiteSpace(postcode))
+        {
+            return new ValidationOutcome(new List<string> { "Postcode is required." });
+        }
+
+        return PostcodePattern.IsMatch(postcode.Trim())
+            ? ValidationOutcome.Success
+            : new ValidationOutcome(new List<string> { "That doesn't look like a valid UK postcode, for example BS1 4DJ." });
     }
 
     private static bool CheckRange(double? value, double min, double max, string name, List<string> errors)
