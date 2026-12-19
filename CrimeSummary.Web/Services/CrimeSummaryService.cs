@@ -1,15 +1,23 @@
-﻿using CrimeSummary.Web.Models;
+﻿using CrimeSummary.Web.Clients;
+using CrimeSummary.Web.Models;
 
 namespace CrimeSummary.Web.Services;
 
-public sealed class CrimeSummaryService
+public sealed class CrimeSummaryService(IPoliceCrimeClient client)
 {
+    public async Task<CrimeSummaryResult> GetSummaryAsync(
+        double latitude, double longitude, string month, CancellationToken cancellationToken = default)
+    {
+        var crimes = await client.GetCrimesAsync(latitude, longitude, month, cancellationToken);
+        return Summarise(crimes, latitude, longitude, month);
+    }
+
     /// <summary>
     /// The pure part: groups by category, counts, and sorts highest count first
     /// (ties broken alphabetically).
     /// </summary>
     public static CrimeSummaryResult Summarise(
-    IReadOnlyCollection<PoliceCrime> crimes, double latitude, double longitude, string month)
+        IReadOnlyCollection<PoliceCrime> crimes, double latitude, double longitude, string month)
     {
         var total = crimes.Count;
 

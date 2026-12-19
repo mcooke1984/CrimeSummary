@@ -1,4 +1,6 @@
-﻿using CrimeSummary.Web.Models;
+﻿using CrimeSummary.Tests.Fakes;
+using CrimeSummary.Web.Clients;
+using CrimeSummary.Web.Models;
 using CrimeSummary.Web.Services;
 
 namespace CrimeSummary.Tests.Unit;
@@ -79,5 +81,28 @@ public class CrimeSummaryServiceTests
         var result = CrimeSummaryService.Summarise(crimes, 51.4, -2.5, "2025-01");
 
         Assert.Equal("Anti-social behaviour", result.Categories.Single().Label);
+    }
+
+    [Fact]
+    public async Task GetSummaryAsync_passes_the_search_to_the_client_and_summarises_the_result()
+    {
+        var client = new FakePoliceCrimeClient { Crimes = CrimesOf(("drugs", 4)) };
+        var service = new CrimeSummaryService(client);
+
+        var result = await service.GetSummaryAsync(51.44237, -2.4981, "2025-01");
+
+        Assert.Equal(51.44237, client.LastLatitude);
+        Assert.Equal(-2.4981, client.LastLongitude);
+        Assert.Equal("2025-01", client.LastMonth);
+        Assert.Equal(4, result.Total);
+    }
+
+    [Fact]
+    public async Task Client_failures_are_not_swallowed()
+    {
+        var client = new FakePoliceCrimeClient { CrimesError = new CrimeLookupException("boom") };
+        var service = new CrimeSummaryService(client);
+
+        await Assert.ThrowsAsync<CrimeLookupException>(() => service.GetSummaryAsync(51.4, -2.5, "2025-01"));
     }
 }

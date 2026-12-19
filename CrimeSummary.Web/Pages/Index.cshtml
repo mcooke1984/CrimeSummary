@@ -1,10 +1,120 @@
 ﻿@page
+@using System.Globalization
 @model IndexModel
 @{
-    ViewData["Title"] = "Home page";
+    ViewData["Title"] = "Crime summary";
+    var postcodeMode = Model.Mode != IndexModel.CoordinatesMode;
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<div class="cs-page">
+    <h1>Crime summary</h1>
+    <p class="cs-intro">Crimes recorded within one mile of a location, grouped by category.</p>
+
+    @if (Model.Errors.Count > 0)
+    {
+        <div class="cs-errors" role="alert" data-testid="errors">
+            <ul>
+                @foreach (var error in Model.Errors)
+                {
+                    <li>@error</li>
+                }
+            </ul>
+        </div>
+    }
+
+    @if (Model.MonthOptions.Count > 0)
+    {
+        <form method="get" id="search-form" class="cs-card">
+            <fieldset class="cs-modes">
+                <legend>Search by</legend>
+                <label><input type="radio" name="Mode" value="postcode" checked="@postcodeMode" /> Postcode</label>
+                <label><input type="radio" name="Mode" value="coordinates" checked="@(!postcodeMode)" /> Latitude and longitude</label>
+            </fieldset>
+
+            <div class="cs-fields">
+                <div id="postcode-fields" class="cs-group" hidden="@(!postcodeMode)">
+                    <div class="cs-field">
+                        <label for="Postcode">Postcode</label>
+                        <input id="Postcode" name="Postcode" type="text" value="@Model.Postcode"
+                               autocomplete="postal-code" placeholder="e.g. BS1 4DJ" />
+                    </div>
+                </div>
+
+                <div id="coordinate-fields" class="cs-group" hidden="@postcodeMode">
+                    <div class="cs-field">
+                        <label for="Latitude">Latitude</label>
+                        <input id="Latitude" name="Latitude" type="text" inputmode="decimal" value="@Model.Latitude"
+                               autocomplete="off" placeholder="e.g. 51.44237" />
+                    </div>
+                    <div class="cs-field">
+                        <label for="Longitude">Longitude</label>
+                        <input id="Longitude" name="Longitude" type="text" inputmode="decimal" value="@Model.Longitude"
+                               autocomplete="off" placeholder="e.g. -2.49810" />
+                    </div>
+                </div>
+
+                <div class="cs-field">
+                    <label for="Month">Month</label>
+                    <select id="Month" name="Month">
+                        @foreach (var option in Model.MonthOptions)
+                        {
+                            <option value="@option.Value" selected="@(option.Value == Model.Month)">@option.Label</option>
+                        }
+                    </select>
+                </div>
+
+                <button type="submit" id="search-button" class="cs-button">Show summary</button>
+            </div>
+        </form>
+    }
+
+    @if (Model.Summary is { } summary)
+    {
+        var maxCount = summary.Categories.Count == 0 ? 1 : summary.Categories.Max(category => category.Count);
+
+        <section class="cs-card" id="results" aria-labelledby="results-heading">
+            <div class="cs-results-head">
+                <h2 id="results-heading">@Model.SelectedMonthLabel</h2>
+                <p class="cs-location">Location: @(summary.Latitude.ToString("0.#####", CultureInfo.InvariantCulture)), @(summary.Longitude.ToString("0.#####", CultureInfo.InvariantCulture))</p>
+                <p class="cs-total">Total: <strong data-testid="total">@summary.Total</strong> crimes</p>
+            </div>
+
+            @if (summary.Total == 0)
+            {
+                <p data-testid="empty">No crimes were recorded within one mile of this location in this month.</p>
+            }
+            else
+            {
+                <div class="cs-table-scroll">
+                    <table class="cs-table" id="summary-table">
+                        <caption class="visually-hidden">Crimes by category</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Category</th>
+                                <th scope="col">Share of total</th>
+                                <th scope="col" class="cs-num">Count</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in summary.Categories)
+                            {
+                                <tr data-category="@row.Category">
+                                    <td>@row.Label</td>
+                                    <td>
+                                        <div class="cs-bar-track" aria-hidden="true"><div class="cs-bar" style="width:@(Model.BarWidth(row, maxCount))%"></div></div>
+                                        <span class="cs-share">@(row.Share.ToString("0.0", CultureInfo.InvariantCulture))%</span>
+                                    </td>
+                                    <td class="cs-num">@row.Count</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+
+            <p class="cs-note">Source: data.police.uk, street-level crimes within a one-mile radius. Locations in the data are approximate.</p>
+        </section>
+    }
+
+    <p class="cs-note">Data covers England, Wales and Northern Ireland. In Scotland only British Transport Police data is included, so crime levels there will look much lower than they really are.</p>
 </div>
