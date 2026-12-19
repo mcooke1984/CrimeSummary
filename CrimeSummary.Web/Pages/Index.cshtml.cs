@@ -61,12 +61,81 @@ public class IndexModel(
             return;
         }
 
-        // Step 18: run the search here.
+        await RunSearchAsync(latestMonth, cancellationToken);
     }
 
     /// <summary>Width of a row's bar: relative to the biggest category, as a CSS-safe number.</summary>
     public string BarWidth(CategoryCount row, int maxCount) =>
         (100.0 * row.Count / maxCount).ToString("0.#", CultureInfo.InvariantCulture);
+
+    private async Task RunSearchAsync(DateOnly latestMonth, CancellationToken cancellationToken)
+    {
+        try
+        {
+            double? latitude;
+            double? longitude;
+
+            if (Mode == PostcodeMode)
+            {
+                var postcodeCheck = validator.ValidatePostcode(Postcode);
+                if (!postcodeCheck.IsValid)
+                {
+                    Errors.AddRange(postcodeCheck.Errors);
+                    return;
+                }
+
+                var coordinates = await postcodeClient.LookupAsync(Postcode!.Trim(), cancellationToken);
+                if (coordinates is null)
+                {
+                    Errors.Add("We could not find that postcode. Check it and try again.");
+                    return;
+                }
+
+                latitude = coordinates.Latitude;
+                longitude = coordinates.Longitude;
+            }
+            else
+            {
+                var parseErrors = new List<string>();
+                latitude = ParseCoordinate(Latitude, "Latitude", parseErrors);
+                longitude = ParseCoordinate(Longitude, "Longitude", parseErrors);
+                if (parseErrors.Count > 0)
+                {
+                    Errors.AddRange(parseErrors);
+                    return;
+                }
+            }
+
+            var validation = validator.Validate(latitude, longitude, Month, latestMonth);
+            if (!validation.IsValid)
+            {
+                Errors.AddRange(validation.Errors);
+                return;
+            }
+
+            Summary = await summaryService.GetSummaryAsync(latitude!.Value, longitude!.Value, Month!, cancellationToken);
+        }
+        catch (CrimeLookupException ex)
+        {
+            Errors.Add(ex.Message);
+        }
+    }
+
+    private static double? ParseCoordinate(string? text, string name, List<string> errors)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return null; // the validator reports "required"
+        }
+
+        if (double.TryParse(text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value))
+        {
+            return value;
+        }
+
+        errors.Add($"{name} must be a number, for example 51.44237.");
+        return null;
+    }
 
     private static List<MonthOption> BuildMonthOptions(DateOnly latestMonth)
     {
